@@ -88,19 +88,25 @@ const REF_DEFS=[
 
 const FLOW_DEFS=[
   ['SAT-014','26/11/2026 · 09:41','Apron nord','Pléiades Neo','0,50 m','48.1200° N, 2.3400° E',12,9,2,1],
-  ['SAT-013','26/11/2026 · 09:35','Lineup ouest','Pléiades Neo','0,50 m','48.2300° N, 2.5100° E',18,15,3,0],
-  ['SAT-012','26/11/2026 · 09:29','Zone contexte','WorldView-3','0,30 m','48.3100° N, 2.4200° E',14,12,2,0],
-  ['SAT-011','26/11/2026 · 09:22','Apron est','Pléiades Neo','0,50 m','48.1800° N, 2.6800° E',16,13,2,1],
-  ['SAT-010','26/11/2026 · 09:18','Lineup est','WorldView-3','0,30 m','48.0500° N, 2.5900° E',15,13,2,0],
-  ['SAT-009','26/11/2026 · 09:12','Zone sud','Sentinel-2','1,50 m','48.2700° N, 2.2600° E',21,18,3,0],
-  ['SAT-008','26/11/2026 · 09:08','Voie de circulation','Pléiades Neo','0,50 m','48.3900° N, 2.3100° E',11,9,1,1],
-  ['SAT-007','26/11/2026 · 09:02','Apron nord','Pléiades Neo','0,50 m','48.4100° N, 2.5600° E',17,14,3,0],
-  ['SAT-006','26/11/2026 · 08:57','Apron ouest','WorldView-3','0,30 m','48.0600° N, 2.1900° E',19,16,2,1],
-  ['SAT-005','26/11/2026 · 08:51','Apron sud','Pléiades Neo','0,50 m','48.3400° N, 2.7100° E',13,11,2,0],
-  ['SAT-004','26/11/2026 · 08:45','Lineup ouest','Pléiades Neo','0,50 m','48.1500° N, 2.1500° E',16,14,2,0],
-  ['SAT-003','26/11/2026 · 08:40','Lineup est','WorldView-3','0,30 m','48.4400° N, 2.4700° E',15,13,1,1],
-  ['SAT-002','26/11/2026 · 08:34','Zone contexte','Sentinel-2','1,50 m','48.0200° N, 2.4200° E',20,17,3,0],
-  ['SAT-001','26/11/2026 · 08:29','Vue d\'ensemble','Pléiades Neo','0,50 m','48.2900° N, 2.1800° E',22,19,3,0]
+  ['SAT-013','26/11/2026 · 09:35','Lineup ouest','Pléiades Neo','0,50 m','48.2300° N, 2.5100° E',34,31,3,0],
+  ['SAT-012','26/11/2026 · 09:29','Zone contexte','WorldView-3','0,30 m','48.3100° N, 2.4200° E',30,27,3,0],
+  ['SAT-011','26/11/2026 · 09:22','Apron est','Pléiades Neo','0,50 m','48.1800° N, 2.6800° E',24,21,2,1],
+  ['SAT-010','26/11/2026 · 09:18','Lineup est','WorldView-3','0,30 m','48.0500° N, 2.5900° E',27,25,2,0],
+  ['SAT-009','26/11/2026 · 09:12','Zone sud','Sentinel-2','1,50 m','48.2700° N, 2.2600° E',22,19,3,0],
+  ['SAT-008','26/11/2026 · 09:08','Voie de circulation','Pléiades Neo','0,50 m','48.3900° N, 2.3100° E',18,16,2,0],
+  ['SAT-007','26/11/2026 · 09:02','Apron nord','Pléiades Neo','0,50 m','48.4100° N, 2.5600° E',33,30,3,0],
+  ['SAT-006','26/11/2026 · 08:57','Apron ouest','WorldView-3','0,30 m','48.0600° N, 2.1900° E',23,20,3,0],
+  ['SAT-005','26/11/2026 · 08:51','Apron sud','Pléiades Neo','0,50 m','48.3400° N, 2.7100° E',21,19,2,0],
+  ['SAT-004','26/11/2026 · 08:45','Lineup ouest','Pléiades Neo','0,50 m','48.1500° N, 2.1500° E',29,26,3,0],
+  ['SAT-003','26/11/2026 · 08:40','Lineup est','WorldView-3','0,30 m','48.4400° N, 2.4700° E',17,15,2,0],
+  ['SAT-002','26/11/2026 · 08:34','Zone contexte','Sentinel-2','1,50 m','48.0200° N, 2.4200° E',21,18,3,0],
+  ['SAT-001','26/11/2026 · 08:29','Vue d\'ensemble','Pléiades Neo','0,50 m','48.2900° N, 2.1800° E',16,13,3,0]
+];
+
+const NEW_DEFS=[
+  ['SAT-101','27/11/2026 · 08:12','Vue générale de la base','Pléiades Neo','0,50 m','48.2900° N, 2.1800° E',12,9,2,1],
+  ['SAT-102','27/11/2026 · 08:20','Aire de stationnement (vue rapprochée)','WorldView-3','0,30 m','48.1200° N, 2.3400° E',8,6,2,0],
+  ['SAT-103','27/11/2026 · 08:31','Alignement','Sentinel-2','1,50 m','48.2300° N, 2.5100° E',10,8,2,0]
 ];
 
 const state={
@@ -110,7 +116,7 @@ const state={
   log:[],
   newQualifIds:[],
   retro:{},
-  currentAcqId:'SAT-014',
+  currentAcqId:'SAT-101',
   treatmentStep:1,
   analyzing:false,
   openAutoRow:0
@@ -150,9 +156,36 @@ function buildAcquisitions(){
   });
 }
 
+function buildNewAcquisitions(){
+  return NEW_DEFS.map((d,i)=>{
+    const id=d[0], total=d[6], autoN=d[7], pendN=d[8];
+    const r=mulberry32(5000+i*91);
+    const dets=[];
+    for(let k=0;k<total;k++){
+      let score=null, refId=null;
+      if(k<autoN){ refId=REF_DEFS[k%REF_DEFS.length].id; score=91+Math.floor(r()*8); }
+      else if(k<autoN+pendN){ refId=REF_DEFS[(k+2)%REF_DEFS.length].id; score=70+Math.floor(r()*20); }
+      dets.push({
+        id:id+'-D'+String(k+1).padStart(2,'0'),
+        acqId:id,
+        bbox:{x:4+r()*78, y:6+r()*80, w:7+r()*7, h:5+r()*6},
+        score:score, refId:refId, status:null,
+        type:r()<0.72?'plane':'vehicle',
+        retroScore:null
+      });
+    }
+    const acq={id:id, date:d[1], zone:d[2], capteur:d[3], res:d[4], gps:d[5],
+               seed:5000+i*91, total:total, autoN:autoN, pendN:pendN, unkN:d[9],
+               detections:dets, analyzed:false, isNew:true};
+    acq.detections.forEach(classifyDetection);
+    return acq;
+  });
+}
+
 function initState(){
   state.refs=REF_DEFS.map(r=>({...r, meta:{...r.meta}, new:false}));
   state.acqs=buildAcquisitions();
+  state.newAcqs=buildNewAcquisitions();
   state.log=[
     {t:'Flux automatique exécuté sur 14 acquisitions', k:'green'},
     {t:'SAT-014 : 12 détections, 1 matériel non reconnu', k:'red'},
@@ -160,13 +193,14 @@ function initState(){
   ];
 }
 
-function getAcq(id){ return state.acqs.find(a=>a.id===id); }
+function allAcqs(){ return (state.newAcqs||[]).concat(state.acqs||[]); }
+function getAcq(id){ return allAcqs().find(a=>a.id===id); }
 function getRef(id){ return state.refs.find(r=>r.id===id); }
 function getDet(acqId,detId){ const a=getAcq(acqId); return a?a.detections.find(d=>d.id===detId):null; }
 
 function poolUnqualified(){
   const pool=[];
-  state.acqs.forEach(a=>a.detections.forEach(d=>{
+  allAcqs().forEach(a=>a.detections.forEach(d=>{
     if(d.status==='unknown'||d.status==='rejected') pool.push(d);
   }));
   return pool;
@@ -174,7 +208,7 @@ function poolUnqualified(){
 
 function countByStatus(){
   const c={auto:0,pending:0,unknown:0,confirmed:0,qualified:0,rejected:0};
-  state.acqs.forEach(a=>a.detections.forEach(d=>{ if(c[d.status]!=null) c[d.status]++; }));
+  allAcqs().forEach(a=>a.detections.forEach(d=>{ if(c[d.status]!=null) c[d.status]++; }));
   return c;
 }
 
@@ -184,7 +218,7 @@ function toExamine(){ const c=countByStatus(); return c.pending+c.unknown; }
 
 function historyOccurrences(refId){
   const out=[];
-  state.acqs.forEach(a=>a.detections.forEach(d=>{
+  allAcqs().forEach(a=>a.detections.forEach(d=>{
     if(d.refId===refId && (d.status==='auto'||d.status==='confirmed'||d.status==='qualified')){
       out.push({acqId:a.id, detId:d.id, date:a.date, zone:a.zone, gps:a.gps, score:d.score, status:d.status, det:d});
     }

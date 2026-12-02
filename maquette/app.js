@@ -3,10 +3,10 @@
 const $=s=>document.querySelector(s);
 const VIEWS={
   dashboard:{title:'Tableau de bord',sub:'Vue synthétique de l\'activité de démonstration'},
-  inbox:{title:'Nouvelles images',sub:'Acquisitions disponibles pour analyse'},
+  inbox:{title:'Nouvelles images satellites',sub:'Choisir une acquisition à examiner'},
   treatment:{title:'Exploitation — Poste d\'analyse',sub:'Préparation, lancement puis consultation des résultats'},
   catalog:{title:'Base de référence',sub:'Catalogue des matériels et visuels connus, éléments non qualifiés'},
-  automatic:{title:'Flux automatique',sub:'Traitement automatisé de 14 acquisitions simulées'},
+  automatic:{title:'Flux automatique',sub:'Supervision des traitements — 14 acquisitions satellite récemment traitées : résultats de démonstration'},
   history:{title:'Recherche historique',sub:'Occurrences d\'un matériel dans les images déjà traitées'},
   settings:{title:'Paramètres',sub:'Paramètres de démonstration et configuration de l\'interface'}
 };
@@ -85,11 +85,16 @@ function setView(v){
 function refresh(){ setView(currentView); }
 
 function updateNavCount(){
-  const b=document.querySelector('#nav button[data-view="treatment"]');
-  const n=toExamine();
-  let c=b.querySelector('.count');
-  if(n>0){ if(!c){ c=document.createElement('span'); c.className='count'; b.appendChild(c);} c.textContent=n; }
-  else if(c) c.remove();
+  const setBadge=(view,val)=>{
+    const b=document.querySelector('#nav button[data-view="'+view+'"]');
+    if(!b) return;
+    let c=b.querySelector('.count');
+    if(val>0){ if(!c){ c=document.createElement('span'); c.className='count'; b.appendChild(c);} c.textContent=val; }
+    else if(c) c.remove();
+  };
+  setBadge('inbox', (state.newAcqs||[]).length);
+  setBadge('automatic', state.acqs.length);
+  setBadge('treatment', toExamine());
 }
 
 function pagehead(title,eyebrow,sub,actions){
@@ -98,14 +103,15 @@ function pagehead(title,eyebrow,sub,actions){
 
 function renderDashboard(){
   const c=countByStatus();
-  const recents=state.acqs.slice(0,5);
-  const maxDet=Math.max(...state.acqs.map(a=>a.total));
+  const all=allAcqs();
+  const recents=all.slice(0,5);
+  const maxDet=Math.max(...all.map(a=>a.total));
   $('#view-dashboard').innerHTML=`
     ${pagehead('Tableau de bord','Vue d\'ensemble','Vision immédiate de l\'état du référentiel et des travaux à effectuer.')}
     <div class="grid4">
       <div class="card metric"><span>Matériels référencés</span><strong>${state.refs.length}</strong><small>${state.newQualifIds.length} créé(s) dans cette session</small></div>
       <div class="card metric"><span>Visuels capitalisés</span><strong>${totalVisuals()}</strong><small>visuels associés aux fiches de référence</small></div>
-      <div class="card metric"><span>Images satellitaires</span><strong>${state.acqs.length}</strong><small>acquisitions disponibles dans le scénario</small></div>
+      <div class="card metric"><span>Images satellitaires</span><strong>${all.length}</strong><small>${state.acqs.length} en flux automatique · ${(state.newAcqs||[]).length} nouvelles à traiter</small></div>
       <div class="card metric"><span>Détections à examiner</span><strong>${toExamine()}</strong><small>${c.pending} à valider · ${c.unknown} inconnues</small></div>
     </div>
     <div class="section split">
@@ -114,7 +120,7 @@ function renderDashboard(){
           <button class="btn small" data-go="inbox">Toutes les images</button></div>
         <div class="cardbody" style="padding:0">
           <table class="table"><thead><tr><th>Image</th><th>Date</th><th>Zone</th><th>Capteur</th><th>Résolution</th><th>Détections</th><th></th></tr></thead>
-          <tbody>${recents.map(a=>`<tr><td class="mono"><b>${a.id}</b></td><td>${a.date}</td><td>${esc(a.zone)}</td><td>${esc(a.capteur)}</td><td>${a.res}</td><td>${a.total}</td>
+          <tbody>${recents.map(a=>`<tr><td class="mono"><b>${a.id}</b>${a.isNew?' <span class="tag amber">nouvelle</span>':''}</td><td>${a.date}</td><td>${esc(a.zone)}</td><td>${esc(a.capteur)}</td><td>${a.res}</td><td>${a.total}</td>
             <td><button class="btn small primary" data-analyze="${a.id}">Analyser</button></td></tr>`).join('')}</tbody></table>
         </div>
       </div>
@@ -127,8 +133,8 @@ function renderDashboard(){
             <div><span>Non reconnues</span><b>${c.unknown+c.rejected}</b></div>
             <div><span>Qualifiées cette session</span><b>${c.qualified}</b></div>
           </div>
-          <div class="mini-bars">${state.acqs.map(a=>`<div class="barcol"><div class="bar" style="--h:${Math.round(a.total/maxDet*82)}px"></div>${a.id.replace('SAT-','')}</div>`).join('')}</div>
-          <div class="smalltext muted" style="margin-top:4px">Nombre de détections par acquisition (SAT-001 → SAT-014)</div>
+          <div class="mini-bars">${all.map(a=>`<div class="barcol"><div class="bar" style="--h:${Math.round(a.total/maxDet*82)}px"></div>${a.id.replace('SAT-','')}</div>`).join('')}</div>
+          <div class="smalltext muted" style="margin-top:4px">Nombre de détections par acquisition (${all.length} acquisitions)</div>
           <div class="section">
             ${state.log.map(l=>`<div class="eventline"><span class="eventdot ${l.k==='red'?'red':(l.k==='amber'?'amber':'')}"></span><span>${esc(l.t)}</span></div>`).join('')||'<div class="empty">Aucune activité</div>'}
           </div>
@@ -146,25 +152,30 @@ function bindDashboard(){
 }
 
 function renderInbox(){
+  const news=state.newAcqs||[];
   $('#view-inbox').innerHTML=`
-    ${pagehead('Nouvelles images','Acquisitions','Consultez les nouvelles acquisitions disponibles et sélectionnez-en une pour accéder à son traitement.')}
+    ${pagehead('Nouvelles images satellites','Flux d\'acquisition','Choisir une acquisition à examiner. Chaque image dispose de ses propres détections et de ses propres propositions de correspondance.',
+      '<button class="btn" id="btn-synchro">⟳ Simuler une synchro</button>')}
+    <div class="notice" style="margin-bottom:15px">Le scénario utilise trois vues complémentaires : une <b>vue générale de la base</b>, une <b>vue rapprochée d'une aire de stationnement</b> et une <b>vue d'alignement</b>. Les détections affichées sont propres à chaque image.</div>
     <div class="inboxgrid">
-      ${state.acqs.map(a=>`<div class="card inboxcard">
+      ${news.map(a=>`<div class="card inboxcard">
         <div class="thumb"><canvas data-scene="${a.id}"></canvas></div>
         <div class="inboxbody">
-          <b class="mono">${a.id}</b> <span class="tag blue">${esc(a.capteur)}</span>
+          <b class="mono">${a.id}</b> <span class="tag blue">${esc(a.capteur)}</span> <span class="tag amber">À traiter</span>
           <p>${a.date} · ${esc(a.zone)}<br>${a.res} · GPS ${a.gps} · ${a.total} détection(s)</p>
-          <div class="inboxfoot"><span class="tag ${a.analyzed?'green':'amber'}">${a.analyzed?'Traitement consulté':'Non analysée'}</span>
+          <div class="inboxfoot"><span class="tag ${a.analyzed?'green':'amber'}">${a.analyzed?'Analyse consultée':'Non analysée'}</span>
           <button class="btn small primary" data-analyze="${a.id}">Ouvrir le poste d'analyse</button></div>
         </div>
       </div>`).join('')}
     </div>`;
   paint($('#view-inbox'));
   $('#view-inbox').querySelectorAll('[data-analyze]').forEach(b=>b.onclick=()=>{ state.currentAcqId=b.dataset.analyze; state.treatmentStep=1; setView('treatment'); });
+  const bs=$('#btn-synchro');
+  if(bs) bs.onclick=()=>toast('Synchronisation simulée : '+news.length+' nouvelles acquisitions disponibles.');
 }
 
 function renderTreatment(){
-  const acq=getAcq(state.currentAcqId)||state.acqs[0];
+  const acq=getAcq(state.currentAcqId)||allAcqs()[0];
   const v=$('#view-treatment');
   const step=state.treatmentStep;
   v.innerHTML=`
@@ -182,7 +193,7 @@ function renderTreatment(){
           <div class="cardhead"><div><h3>Contexte de l'acquisition</h3><p>Informations associées à l'image source</p></div></div>
           <div class="cardbody">
             <div class="searchrow" style="margin-bottom:12px"><label class="smalltext muted">Acquisition :</label>
-              <select id="acq-select">${state.acqs.map(a=>`<option value="${a.id}" ${a.id===acq.id?'selected':''}>${a.id} · ${esc(a.zone)} · ${a.date}</option>`).join('')}</select></div>
+              <select id="acq-select">${allAcqs().map(a=>`<option value="${a.id}" ${a.id===acq.id?'selected':''}>${a.id} · ${esc(a.zone)} · ${a.date}${a.isNew?' · nouvelle':''}</option>`).join('')}</select></div>
             <div class="kv">
               <div><span>Identifiant</span><b class="mono">${acq.id}</b></div>
               <div><span>Date / heure</span><b>${acq.date}</b></div>
@@ -475,14 +486,31 @@ function renderCatalog(){
 
 function renderAutomatic(){
   const v=$('#view-automatic');
-  const open=state.openAutoRow;
+  const open=state.openAutoRow==null?0:state.openAutoRow;
+  const tot=state.acqs.reduce((s,a)=>s+a.total,0);
+  const auto=state.acqs.reduce((s,a)=>s+a.autoN,0);
+  const pend=state.acqs.reduce((s,a)=>s+a.pendN,0);
+  const unk=state.acqs.reduce((s,a)=>s+a.unkN,0);
   v.innerHTML=`
-    ${pagehead('Flux automatique','Traitement de flux','Scénario de démonstration : 14 acquisitions satellitaires simulées traitées automatiquement. Cliquez sur une ligne pour ouvrir le détail.')}
-    <div class="card"><div class="cardbody" style="padding:0">
+    ${pagehead('Flux automatique','Supervision des traitements','14 acquisitions satellite récemment traitées : résultats de démonstration.')}
+    <div class="card section" style="margin-top:0">
+      <div class="cardhead"><div><h3>Lot récent</h3><p>${state.acqs.length} acquisitions prises en charge automatiquement — détection automatique, comparaison Visual Search et tri des résultats selon leur score de similarité.</p></div>
+        <span class="tag blue">${state.acqs.length} images traitées</span></div>
+      <div class="cardbody"><div class="grid4">
+        <div class="card metric"><span>Détections totales</span><strong>${tot}</strong><small>Sur les ${state.acqs.length} acquisitions</small></div>
+        <div class="card metric"><span>Capitalisées automatiquement</span><strong>${auto}</strong><small>Correspondance ≥ ${state.settings.seuilAuto} %</small></div>
+        <div class="card metric"><span>À valider</span><strong>${pend}</strong><small>Correspondance de ${state.settings.seuilVal} à ${state.settings.seuilAuto} %</small></div>
+        <div class="card metric"><span>Non reconnues</span><strong>${unk}</strong><small>Sans correspondance suffisante</small></div>
+      </div></div>
+    </div>
+    <div class="card section">
+      <div class="cardhead"><div><h3>Images satellite traitées</h3><p>Chaque ligne résume le résultat du traitement — cliquez pour ouvrir le détail. La première acquisition est ouverte : un matériel non reconnu reste à traiter.</p></div></div>
+      <div class="cardbody" style="padding:0">
       <table class="table"><thead><tr>
-        <th>Acquisition</th><th>Date</th><th>Zone</th><th>État</th><th>Détections</th><th>≥ ${state.settings.seuilAuto} % auto</th><th>À valider</th><th>Inconnus</th>
+        <th></th><th>Acquisition</th><th>Date</th><th>Zone</th><th>État</th><th>Détections</th><th>≥ ${state.settings.seuilAuto} % auto</th><th>À valider</th><th>Inconnus</th>
       </tr></thead><tbody>
       ${state.acqs.map((a,i)=>`<tr class="clickable" data-row="${i}">
+        <td style="width:86px"><canvas class="satthumb" data-scene="${a.id}" style="width:78px;height:50px;object-fit:cover;border-radius:5px;background:#17251e"></canvas></td>
         <td class="mono"><b>${a.id}</b></td><td>${a.date}</td><td>${esc(a.zone)}</td>
         <td><span class="tag green">Traité automatiquement</span></td>
         <td><b>${a.total}</b></td>
@@ -490,7 +518,7 @@ function renderAutomatic(){
         <td><span class="tag amber">${a.pendN}</span></td>
         <td>${a.unkN?`<span class="tag red">${a.unkN}</span>`:'<span class="muted">0</span>'}</td>
       </tr>
-      ${i===open?`<tr><td colspan="8" style="padding:0"><div class="auto-detail">${autoDetail(a)}</div></td></tr>`:''}`).join('')}
+      ${i===open?`<tr><td colspan="9" style="padding:0"><div class="auto-detail">${autoDetail(a)}</div></td></tr>`:''}`).join('')}
       </tbody></table>
     </div></div>
     <p class="footnote">Les chiffres et résultats sont fictifs et servent uniquement à illustrer le parcours fonctionnel : passage d'un traitement image par image à une logique de flux d'acquisitions.</p>`;
@@ -605,9 +633,9 @@ function renderSettings(){
       <div class="card"><div class="cardhead"><div><h3>Scénario de démonstration</h3><p>Données simulées</p></div></div>
       <div class="cardbody">
         <div class="kv">
-          <div><span>Acquisitions simulées</span><b>${state.acqs.length}</b></div>
+          <div><span>Acquisitions simulées</span><b>${allAcqs().length}</b></div>
           <div><span>Fiches de référence</span><b>${state.refs.length}</b></div>
-          <div><span>Détections totales</span><b>${state.acqs.reduce((s,a)=>s+a.total,0)}</b></div>
+          <div><span>Détections totales</span><b>${allAcqs().reduce((s,a)=>s+a.total,0)}</b></div>
           <div><span>Nouvelles fiches cette session</span><b>${state.newQualifIds.length}</b></div>
         </div>
         <div class="actions"><button class="btn warn" id="s-reset">↺ Réinitialiser la démonstration</button></div>
@@ -620,7 +648,7 @@ function renderSettings(){
     let a=+$('#s-auto').value, v=+$('#s-val').value;
     if(!(a>v&&v>0&&a<=100)){ toast('Seuils invalides : 0 < validation < auto ≤ 100.'); return; }
     state.settings.seuilAuto=a; state.settings.seuilVal=v;
-    state.acqs.forEach(acq=>acq.detections.forEach(classifyDetection));
+    allAcqs().forEach(acq=>acq.detections.forEach(classifyDetection));
     logActivity('Seuils mis à jour : auto ≥ '+a+' %, validation ≥ '+v+' %','amber');
     toast('Seuils appliqués — les détections non traitées ont été reclassées.');
     refresh();
