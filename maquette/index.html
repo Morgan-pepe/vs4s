@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VS4Space · CF3I — Maquette interactive</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brandmark">VS</div>
+      <div><strong>VS4Space</strong><small>CF3I · DÉMONSTRATEUR</small></div>
+    </div>
+    <div class="workspace">Espace de travail<b>Démo CF3I — données simulées</b></div>
+    <div class="navlabel">NAVIGATION</div>
+    <nav class="nav" id="nav">
+      <button data-view="dashboard" class="active"><span class="ico">▦</span>Tableau de bord</button>
+      <button data-view="inbox"><span class="ico">🛰</span>Nouvelles images</button>
+      <button data-view="treatment"><span class="ico">◎</span>Exploitation</button>
+      <button data-view="catalog"><span class="ico">▤</span>Base de référence</button>
+      <button data-view="automatic"><span class="ico">⇶</span>Flux automatique</button>
+      <button data-view="history"><span class="ico">🕘</span>Recherche historique</button>
+      <button data-view="settings"><span class="ico">⚙</span>Paramètres</button>
+    </nav>
+    <div class="side-note">Maquette interactive : données, scores et traitements simulés dans le navigateur. Aucune intégration à Engine 8, aucune persistance en base.</div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div><b id="topbar-title">Tableau de bord</b><br><small id="topbar-sub">Vue synthétique de la démonstration</small></div>
+      <span class="tag blue">Maquette V31 · scénario fictif</span>
+    </header>
+    <div class="content">
+      <section id="view-dashboard" class="view active"></section>
+      <section id="view-inbox" class="view"></section>
+      <section id="view-treatment" class="view"></section>
+      <section id="view-catalog" class="view"></section>
+      <section id="view-automatic" class="view"></section>
+      <section id="view-history" class="view"></section>
+      <section id="view-settings" class="view"></section>
+    </div>
+  </main>
+</div>
+<div class="modalback" id="modalback">
+  <div class="modal" id="modalbox">
+    <div class="modalhead"><b id="modaltitle"></b><button class="btn" id="modalclose">✕</button></div>
+    <div class="modalbody" id="modalcontent"></div>
+    <div class="modalfoot" id="modalfoot"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
